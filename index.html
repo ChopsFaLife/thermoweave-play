@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ThermoWeave Works</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* VOICE: night-shift arcade cabinet, playful but technically honest
+   IDEA: a top-down coin-op of a heat-shield textile plant
+   PICTURE: the live factory floor canvas, agents walking aisles
+   COLOUR and TYPE: kiln-dark plum floor, silica teal, re-entry plasma red; Press Start 2P + VT323
+   LAYOUT: cabinet (HUD, floor, info card) first, then product line, org, merch, trend desk, sprite lab */
+:root{color-scheme:dark;--bg:#17131d;--panel:#221c2b;--line:#3a3147;--ink:#efe6d2;--dim:#b9ad98;--teal:#5fd3c4;--hot:#ff5a36}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.35 VT323,monospace;overflow-x:clip}
+h1,h2,h3{font-family:"Press Start 2P",monospace;font-weight:400;line-height:1.3;text-wrap:balance;margin:0 0 14px}
+h2{font-size:clamp(15px,2.2vw,20px);color:var(--teal)}h3{font-size:12px;color:var(--ink)}
+.band{padding:clamp(20px,3vw,40px) max(4vw,14px)}.wrap{max-width:1240px;margin:0 auto}
+button{font:inherit;font-size:19px;background:var(--panel);color:var(--ink);border:2px solid var(--line);padding:8px 14px;min-height:44px;cursor:pointer}
+button:hover,button:focus-visible{border-color:var(--teal);outline:none}
+input{font:inherit;font-size:18px;width:100%;background:#120f17;color:var(--ink);border:2px solid var(--line);padding:6px 8px;min-height:44px}
+input:focus{outline:none;border-color:var(--teal)}
+.note{color:var(--dim);font-size:17px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between}
+h1{font-size:clamp(20px,3.6vw,36px);color:var(--ink);margin:0}h1 b{color:var(--hot);font-weight:400}
+.cab{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;margin-top:14px}
+.hud{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.hud span{background:var(--panel);border:2px solid var(--line);padding:2px 10px;white-space:nowrap}.hud b{color:var(--teal);font-weight:400}
+.hud .money b{color:var(--hot)}
+.screen{border:4px solid #0b090e;box-shadow:0 0 0 2px var(--line),0 10px 30px #000a;background:#0b090e}
+#floor{display:block;width:100%;height:auto;image-rendering:pixelated;cursor:crosshair}
+.side{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--panel);border:2px solid var(--line);padding:12px 14px}
+.card h3{color:var(--hot)}
+#log,#tasks{list-style:none;margin:0;padding:0;font-size:17px}#log li,#tasks li{border-bottom:1px dashed var(--line);padding:2px 0}
+#tasks .done{color:var(--teal)}#tasks .obs{color:var(--dim);text-decoration:line-through}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+@media(max-width:900px){.cab{grid-template-columns:minmax(0,1fr)}.side{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}}
+</style>
+<section class="band"><div class="wrap">
+ <div class="top"><h1>THERMO<b>WEAVE</b> WORKS</h1><span class="note">Heat-shield textiles &amp; wire insulation · plant sim · all figures simulated</span></div>
+ <div class="cab">
+  <div>
+   <div class="hud" id="hud"></div>
+   <div class="screen"><canvas id="floor" tabindex="0" aria-label="Top-down factory floor. Arrow keys or WASD walk; click a worker to inspect."></canvas></div>
+   <div class="ctrl"><button id="pause">Pause</button><button id="speed">Speed ×1</button><button id="rush">Rush order</button><button id="hire">Hire operator</button></div>
+   <p class="note">Walk with arrows / WASD (click the floor first) or tap to move. Click any worker to see their job, boss and task. Stand in a zone to read what it does.</p>
+  </div>
+  <div class="side">
+   <div class="card" id="info"></div>
+   <div class="card"><h3>Task board</h3><ul id="tasks"></ul></div>
+   <div class="card"><h3>Floor radio</h3><ul id="log"></ul></div>
+  </div>
+ </div>
+</div></section>
+
+<style>
+.prods{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.prod{background:var(--panel);border:2px solid var(--line);display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;padding:12px}
+.prod canvas{width:96px;height:96px;image-rendering:pixelated;border:2px solid #0b090e}
+.prod p{margin:4px 0 0;font-size:18px}.prod .t{color:var(--hot)}
+</style>
+<section class="band" style="background:#1d1825"><div class="wrap">
+ <h2>The product line</h2>
+ <p class="note">Temperatures are typical continuous-use figures from public fiber datasheets. Real parts need qualification testing: flammability, abrasion, and for vacuum use low outgassing (ASTM E595).</p>
+ <div class="prods" id="prods"></div>
+</div></section>
+
+<style>
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px}
+.org,.org ul{list-style:none;margin:0;padding-left:18px;border-left:2px dashed var(--line)}
+.org{padding-left:0;border:0}.org li{padding:3px 0}.org i{font-style:normal;color:var(--teal)}
+.puns li{padding:4px 0}
+</style>
+<section class="band"><div class="wrap two">
+ <div><h2>Org chart</h2><ul class="org" id="org"></ul></div>
+ <div><h2>Merch corner &amp; side bets</h2>
+  <p>Cash flow before rocket contracts: things the factory art itself can sell.</p>
+  <ul class="puns">
+   <li><b style="color:var(--hot)">Holiday mug:</b> “Chestnuts roasting at 1,000 °C — silica sleeve optional.”</li>
+   <li><b style="color:var(--hot)">Mug:</b> “Weave got you covered.” / “Re-entry level position.”</li>
+   <li><b style="color:var(--hot)">Sticker:</b> “Too hot to handle. So we handled it.”</li>
+   <li><b style="color:var(--hot)">Jigsaw:</b> 500-piece print of this pixel factory floor.</li>
+   <li><b style="color:var(--hot)">Puzzle game:</b> “Loom Logic” — set warp and weft to match a target weave.</li>
+   <li><b style="color:var(--hot)">Coffee label:</b> “Re-Entry Roast — dark, with a plasma finish.”</li>
+   <li><b style="color:var(--hot)">Stream overlay:</b> the factory as an idle background for Twitch.</li>
+  </ul>
+  <p class="note">Realistic first physical niche: resold or kitted heat sleeving for high-power hobby rocketry, motorsport exhaust wiring and home foundry users. Defense sales come much later and need ITAR/EAR registration and compliance counsel.</p>
+ </div>
+</div></section>
+
+<section class="band"><div class="wrap note">ThermoWeave Works · a pixel factory idle sim · v0.1</div></section>
+<script>
+{
+const T=32,C=30,R=17,cv=document.getElementById('floor'),x=cv.getContext('2d');
+cv.width=C*T;cv.height=R*T;
+const Z=[
+ {id:'wh',n:'WAREHOUSE',x:1,y:1,w:6,h:8,i:'Labeled bins of raw fiber and film: silica roving, aramid yarn, basalt, ceramic, E-glass, PTFE and polyimide tape, silicone resin. The controller audits these counts.'},
+ {id:'braid',n:'BRAID CELL',x:9,y:1,w:5,h:4,i:'Maypole braiders interlace carriers around a mandrel to make seamless sleeves that slide over wire bundles.'},
+ {id:'loom',n:'3D LOOM',x:15,y:1,w:5,h:4,i:'Weaves stacked layers tied by Z-binder yarns, giving thick cloth that does not delaminate under heat cycling.'},
+ {id:'coat',n:'COAT BATH',x:21,y:1,w:4,h:4,i:'Dips sleeve and cloth in silicone or ceramic slurry to seal the weave against fluids and molten splash.'},
+ {id:'oven',n:'CURE OVEN',x:26,y:1,w:3,h:4,i:'Ramps the coating through its cure profile. Engineering rewrites the ramp when lab results drift.'},
+ {id:'wrap',n:'WIRE WRAP',x:9,y:7,w:6,h:3,i:'Helically wraps conductors in polyimide tape with a PTFE topcoat: thin, light aerospace wire insulation.'},
+ {id:'lab',n:'THERMAL LAB',x:16,y:7,w:6,h:3,i:'Torch-burn coupons, heat soak and vacuum tests. Temporary trials run here before a recipe changes.'},
+ {id:'qc',n:'QC',x:23,y:7,w:6,h:3,i:'Measures wall thickness, braid angle and coating weight; a failed lot goes back to engineering.'},
+ {id:'eng',n:'ENGINEERING',x:1,y:12,w:5,h:4,i:'Writes new tasks, retires obsolete ones and owns every recipe on the floor.'},
+ {id:'legal',n:'LEGAL / IP',x:7,y:12,w:4,h:4,i:'IP counsel agent: prior-art searches, trademark checks, export-control flags. Real filings still need a human attorney.'},
+ {id:'mkt',n:'MARKETING',x:12,y:12,w:4,h:4,i:'Spec sheets, niche research and storefront copy for both the industrial and the merch lines.'},
+ {id:'ctl',n:'CONTROLLER',x:17,y:12,w:4,h:4,i:'Balances assets: inventory, cash, machine hours. Quant, the trend analyst, sits here too.'},
+ {id:'merch',n:'MERCH',x:22,y:12,w:3,h:4,i:'Mugs, prints and puzzles made from the factory art. Small money, steady.'},
+ {id:'ship',n:'SHIPPING',x:26,y:12,w:3,h:4,i:'Packs passed lots and merch orders and logs every sale.'}];
+const zm={};Z.forEach(z=>{zm[z.id]=z;z.cx=(z.x+z.w/2)*T;z.cy=(z.y+z.h/2)*T;z.dy=(z.y<5?5.5:10.5)*T;z.dx=z.id==='wh'?7.5*T:z.cx;if(z.id==='wh'){z.cx=5*T;z.cy=5.5*T}});
+const ROLES={manager:['#ff5a36','#4a3a66'],lead:['#f2f2f2','#3a6ea5'],operator:['#5fd3c4','#2f5d73'],handler:['#e8c547','#5b4a2e'],engineer:['#ffffff','#6b4f9a'],lab:['#9be564','#2e5a3b'],qc:['#8fd0ff','#2b4f66'],clerk:['#d9a5ff','#4b355e'],legal:['#c9c9c9','#26262e'],marketing:['#ff8fb1','#6a2c45'],finance:['#7fe0a8','#264a3a'],assistant:['#ffd1a1','#5a4636']};
+const A=[];
+function hire(n,r,b,route){const z=zm[route[0]];A.push({n,r,b,route,i:0,at:route[0],x:z.cx+(Math.random()-.5)*40,y:z.cy+(Math.random()-.5)*30,path:[],wait:Math.random()*2,arr:false,sp:55+Math.random()*25,t:0,dir:1})}
+[['Vega','manager','Board',['eng','braid','loom','qc','ctl']],['Ortiz','lead','Vega',['braid','loom','coat','oven','wrap']],
+['Pip','operator','Ortiz',['wh','braid']],['Juno','operator','Ortiz',['wh','loom']],['Rook','operator','Ortiz',['braid','coat','loom','coat']],
+['Ember','operator','Ortiz',['coat','oven']],['Coil','operator','Ortiz',['wh','wrap']],['Fork','handler','Ortiz',['wh','braid','wh','loom','wh','wrap']],
+['Hale','engineer','Vega',['eng','braid','lab','eng']],['Dr. Lin','engineer','Hale',['eng','lab','loom']],['Spark','lab','Dr. Lin',['oven','lab','qc']],
+['Gauge','qc','Vega',['qc','oven','qc','wrap']],['Tally','clerk','Ledger',['qc','ship','wh']],['Brief','legal','Vega',['legal','eng','lab','legal']],
+['Buzz','marketing','Vega',['mkt','merch','ship']],['Ledger','finance','Vega',['ctl','wh','ship']],['Quant','finance','Ledger',['ctl','mkt']],
+['Relay','assistant','Vega',['eng','legal','mkt','ctl','merch']]].forEach(a=>hire(...a));
+const S={raw:40,braid:0,cloth:0,wire:0,coat:0,cured:0,test:0,pass:0,ship:0,rev:0,cost:0,mugs:0,bonus:0};
+const LOG=[],TK=[];let tid=1;
+const TPL={braid:'Retune braid angle, 12 mm sleeve',loom:'Raise Z-binder density on 3D cloth',coat:'Check silicone slurry viscosity',oven:'Re-profile cure oven ramp',wrap:'Verify 50% polyimide tape overlap',lab:'Torch-burn new coupon batch',qc:'Gauge sleeve wall thickness',ship:'Pack export paperwork for lot',legal:'Prior-art search: braided ceramic sleeve',mkt:'Spec sheet for HeatJacket line',merch:'Restock holiday mugs',wh:'Cycle-count bin B3'};
+function say(s){LOG.unshift(s);LOG.length=Math.min(LOG.length,7)}
+function act(a,z){
+ const done=TK.find(t=>t.z===z&&t.s==='open');if(done&&z!=='eng'){done.s='done';done.o=a.n}
+ switch(z){
+ case'wh':if(a.r==='handler'||a.r==='clerk'){S.raw+=6;S.cost+=60;say(a.n+' received 6 spools')}break;
+ case'braid':if(S.raw>0){S.raw--;S.braid++}break;
+ case'loom':if(S.raw>0){S.raw--;S.cloth++}break;
+ case'wrap':if(S.raw>0){S.raw--;S.wire++}break;
+ case'coat':if(S.braid>0){S.braid--;S.coat++}else if(S.cloth>0){S.cloth--;S.coat++}break;
+ case'oven':if(S.coat>0){S.coat--;S.cured++}break;
+ case'lab':if(S.cured>0){S.cured--;S.test++;if(Math.random()<.2)say(a.n+': coupon held at 1,000 °C')}break;
+ case'qc':if(S.test>0){S.test--;Math.random()<.92?S.pass++:(say(a.n+' rejected a lot'),task('lab'))}if(S.wire>0){S.wire--;S.pass++}break;
+ case'ship':if(S.pass>0){S.pass--;S.ship++;let v=180+Math.random()*700|0;if(S.bonus>0){v=v*1.5|0;S.bonus--}S.rev+=v;say(a.n+' shipped a lot · $'+v)}if(Math.random()<.5){S.mugs++;S.rev+=18}break;
+ case'merch':S.mugs++;S.rev+=18;if(Math.random()<.3)say(a.n+' sold a “Weave got you covered” mug');break;
+ case'eng':{task();const o=TK.find(t=>t.s==='open'&&t.v<2&&Math.random()<.3);if(o){o.s='obs';task(o.z,2);say(a.n+' retired task #'+o.id+' → rewrote v2')}}break;
+ case'legal':if(Math.random()<.5)say(a.n+': prior art found, claim narrowed');break;
+ case'mkt':if(Math.random()<.4)say(a.n+': hobby-rocketry forum asks for 6 mm sleeve');break;
+ case'ctl':if(Math.random()<.4)say(a.n+': books balanced, margin '+margin()+'%');break}}
+function task(z,v){z=z||Object.keys(TPL)[Math.random()*12|0];TK.unshift({id:tid++,z,txt:TPL[z]+(v?' (v2)':''),s:'open',v:v||1});TK.length=Math.min(TK.length,20)}
+function margin(){return S.rev?Math.round((S.rev-S.cost)/S.rev*100):0}
+for(let k=0;k<4;k++)task();
+function route(a,b){const p=[[a.dx,a.dy]];if(a.dy!==b.dy){p.push([7.5*T,a.dy],[7.5*T,b.dy])}p.push([b.dx,b.dy],[b.cx+(Math.random()-.5)*b.w*14,b.cy+(Math.random()-.5)*b.h*10]);return p}
+function step(a,dt){a.t+=dt;if(a.wait>0){a.wait-=dt;return}
+ if(!a.path.length){if(!a.arr){a.arr=true;act(a,a.at);a.wait=1.5+Math.random()*2.5;return}
+  a.arr=false;const f=zm[a.at];a.i=(a.i+1)%a.route.length;a.at=a.route[a.i];a.path=route(f,zm[a.at]);return}
+ const[tx,ty]=a.path[0],dx=tx-a.x,dy=ty-a.y,d=Math.hypot(dx,dy),s=a.sp*dt;
+ if(d<=s){a.x=tx;a.y=ty;a.path.shift()}else{a.x+=dx/d*s;a.y+=dy/d*s;if(Math.abs(dx)>.5)a.dir=dx<0?-1:1}}
+function person(c,px,py,hat,shirt,f,moving){const p=2,r=(X,Y,W,H,col)=>{c.fillStyle=col;c.fillRect(px+X*p,py+Y*p,W*p,H*p)};
+ c.fillStyle='#0006';c.beginPath();c.ellipse(px,py+8,9,3,0,0,7);c.fill();
+ const l=moving?(f%2?1:-1):0;r(-3,0,2,4-Math.max(0,l),'#1d1a24');r(1,0,2,4-Math.max(0,-l),'#1d1a24');
+ r(-4,-6,8,6,shirt);r(-5,-5,1,4,shirt);r(4,-5,1,4,shirt);r(-3,-11,6,5,'#f1c9a0');r(-1,-9,1,1,'#1d1a24');r(1,-9,1,1,'#1d1a24');r(-4,-14,8,3,hat);r(-5,-12,10,1,hat)}
+function zoneArt(z,t){const X=z.x*T,Y=z.y*T,W=z.w*T,H=z.h*T,cx=z.cx,cy=z.cy;x.save();
+ switch(z.id){
+ case'wh':{const lab=['SiO2','ARAM','BASL','CERA','E-GL','PTFE','PI','SILR','SiO2','ARAM','CERA','PI'];for(let i=0;i<12;i++){const bx=X+12+(i%2)*(W/2-6),by=Y+28+(i>>1)*36;x.fillStyle='#4a3f5c';x.fillRect(bx,by,W/2-18,28);x.fillStyle='#2a2333';x.fillRect(bx+3,by+3,W/2-24,10);x.fillStyle='#efe6d2';x.font='9px "Press Start 2P",monospace';x.fillText(String.fromCharCode(65+(i%2))+((i>>1)+1)+' '+lab[i],bx+4,by+24)}}break;
+ case'braid':for(let i=0;i<10;i++){const a=t*1.5+i*Math.PI/5,rr=i%2?34:26,px=cx+Math.cos(i%2?a:-a)*rr,py=cy+8+Math.sin(i%2?a:-a)*rr*.55;x.strokeStyle='#efe6d266';x.beginPath();x.moveTo(cx,cy-30);x.lineTo(px,py);x.stroke();x.fillStyle=i%2?'#5fd3c4':'#efe6d2';x.fillRect(px-3,py-3,6,6)}x.fillStyle='#ff5a36';x.fillRect(cx-3,cy-38,6,12);break;
+ case'loom':x.strokeStyle='#efe6d2aa';for(let i=0;i<12;i++){x.beginPath();x.moveTo(X+16+i*12,Y+26);x.lineTo(X+16+i*12,Y+H-14);x.stroke()}x.fillStyle='#5fd3c4';const sx=X+12+(Math.sin(t*2)*.5+.5)*(W-40);x.fillRect(sx,cy,22,6);x.fillStyle='#ff5a3699';x.fillRect(X+14,cy+18,W-28,4);break;
+ case'coat':x.fillStyle='#2a2333';x.fillRect(X+14,Y+40,W-28,H-56);x.fillStyle='#8a4fd0';x.beginPath();x.moveTo(X+16,Y+56);for(let i=0;i<=W-32;i+=4)x.lineTo(X+16+i,Y+56+Math.sin(t*3+i/8)*3);x.lineTo(X+W-16,Y+H-18);x.lineTo(X+16,Y+H-18);x.fill();break;
+ case'oven':{const g=.55+.45*Math.sin(t*2);x.fillStyle='#2a2333';x.fillRect(X+10,Y+30,W-20,H-44);x.fillStyle=`rgba(255,90,54,${g})`;x.fillRect(X+18,Y+40,W-36,H-64);x.fillStyle='#ffd08a';x.fillRect(X+18,Y+H-24,W-36,3)}break;
+ case'wrap':for(let k=0;k<2;k++){const sx=X+30+k*(W-60);x.strokeStyle='#5fd3c4';x.lineWidth=4;x.beginPath();x.arc(sx,cy+6,16,t*4,t*4+4.5);x.stroke()}x.lineWidth=1;x.fillStyle='#c98a2e';x.fillRect(X+46,cy+3,W-92,6);x.fillStyle='#efe6d2';for(let i=0;i<10;i++){const o=((t*30+i*14)%(W-92));x.fillRect(X+46+o,cy+2,3,8)}break;
+ case'lab':{x.fillStyle='#2a2333';x.fillRect(cx-6,cy-4,40,8);for(let i=0;i<4;i++){x.fillStyle=['#ff5a36','#ffa24a','#ffe08a','#ffffff'][i];const f=Math.random()*4;x.beginPath();x.moveTo(cx-60+i*4,cy-6+i*2);x.lineTo(cx-4,cy-f);x.lineTo(cx-60+i*4,cy+6-i*2);x.fill()}x.fillStyle='#5fd3c4';x.fillRect(cx+50,cy-18,30,36);x.fillStyle='#17131d';x.fillRect(cx+56,cy-12,18,24)}break;
+ case'qc':{x.fillStyle='#2a2333';x.fillRect(X+16,Y+30,W-32,H-46);const sy=Y+32+(Math.sin(t*2.5)*.5+.5)*(H-52);x.fillStyle='#9be564';x.fillRect(X+16,sy,W-32,2);x.fillStyle='#efe6d2';x.fillRect(X+30,Y+44,40,12);x.fillRect(X+90,Y+52,60,10)}break;
+ case'merch':for(let i=0;i<6;i++){const mx=X+16+(i%2)*36,my=Y+36+(i>>1)*30;x.fillStyle=['#ff5a36','#5fd3c4','#efe6d2'][i%3];x.fillRect(mx,my,16,18);x.strokeStyle=x.fillStyle;x.lineWidth=3;x.strokeRect(mx+16,my+4,5,8)}x.lineWidth=1;break;
+ case'ship':x.fillStyle='#8a6a3e';for(let i=0;i<4;i++)x.fillRect(X+12+(i%2)*30,Y+40+(i>>1)*28,24,22);x.fillStyle='#5fd3c4';x.fillRect(X+12,Y+H-28,W-24,16);break;
+ default:for(let i=0;i<4;i++){const dx=X+14+(i%2)*(W/2-4),dy=Y+38+(i>>1)*40;x.fillStyle='#4a3f5c';x.fillRect(dx,dy,W/2-26,20);x.fillStyle=(Math.sin(t*3+i)>0)?'#5fd3c4':'#3a6ea5';x.fillRect(dx+6,dy+3,14,10)}}
+ x.restore()}
+function drawFloor(t){x.fillStyle='#211c29';x.fillRect(0,0,cv.width,cv.height);x.strokeStyle='#2a2433';x.lineWidth=1;
+ for(let i=0;i<=C;i++){x.beginPath();x.moveTo(i*T+.5,0);x.lineTo(i*T+.5,cv.height);x.stroke()}for(let j=0;j<=R;j++){x.beginPath();x.moveTo(0,j*T+.5);x.lineTo(cv.width,j*T+.5);x.stroke()}
+ x.fillStyle='#2c2536';x.fillRect(7*T,0,2*T,R*T);x.fillRect(7*T,5*T,23*T,2*T);x.fillRect(0,10*T,C*T,2*T);
+ x.setLineDash([14,10]);x.lineDashOffset=-t*20;x.strokeStyle='#efe6d255';x.lineWidth=2;
+ [[8*T,0,8*T,R*T],[7*T,6*T,C*T,6*T],[0,11*T,C*T,11*T]].forEach(([a,b,c,d])=>{x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke()});x.setLineDash([]);
+ for(const z of Z){const X=z.x*T,Y=z.y*T,W=z.w*T,H=z.h*T;x.fillStyle='#0b090e';x.fillRect(X+4,Y+6,W,H);x.fillStyle='#332b40';x.fillRect(X,Y,W,H);x.strokeStyle=z===here?'#5fd3c4':'#4a3f5c';x.lineWidth=3;x.strokeRect(X+1.5,Y+1.5,W-3,H-3);
+  zoneArt(z,t);x.font='10px "Press Start 2P",monospace';const w=x.measureText(z.n).width;x.fillStyle='#17131d';x.fillRect(X+6,Y+6,w+10,16);x.fillStyle=z.id==='lab'||z.id==='oven'?'#ff5a36':'#efe6d2';x.fillText(z.n,X+11,Y+18)}}
+const P={x:8*T,y:11*T,tx:null,ty:null,dir:1,t:0,m:false},K={};let sel=null,here=null,pause=false,spd=1,last=performance.now(),acc=0;
+addEventListener('keydown',e=>{if(document.activeElement!==cv)return;const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'].includes(k)){K[k]=1;P.tx=null;e.preventDefault()}});
+addEventListener('keyup',e=>{K[e.key.toLowerCase()]=0});
+cv.addEventListener('click',e=>{const b=cv.getBoundingClientRect(),mx=(e.clientX-b.left)*cv.width/b.width,my=(e.clientY-b.top)*cv.height/b.height;
+ let best=null,bd=22;for(const a of A){const d=Math.hypot(a.x-mx,a.y-8-my);if(d<bd){bd=d;best=a}}if(best){sel=best}else{sel=null;P.tx=mx;P.ty=my}panels()});
+function movePlayer(dt){let vx=(K.arrowright||K.d?1:0)-(K.arrowleft||K.a?1:0),vy=(K.arrowdown||K.s?1:0)-(K.arrowup||K.w?1:0);
+ if(P.tx!==null){const dx=P.tx-P.x,dy=P.ty-P.y,d=Math.hypot(dx,dy);if(d<3)P.tx=null;else{vx=dx/d;vy=dy/d}}
+ P.m=!!(vx||vy);if(P.m){const n=Math.hypot(vx,vy);P.x=Math.max(10,Math.min(cv.width-10,P.x+vx/n*150*dt));P.y=Math.max(20,Math.min(cv.height-10,P.y+vy/n*150*dt));if(vx)P.dir=vx}P.t+=dt;
+ const h=Z.find(z=>P.x>z.x*T&&P.x<(z.x+z.w)*T&&P.y>z.y*T&&P.y<(z.y+z.h)*T)||null;if(h!==here){here=h;if(!sel)panels()}}
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;
+ if(!pause){for(let k=0;k<spd;k++)A.forEach(a=>step(a,dt))}movePlayer(dt);drawFloor(t);
+ [...A,P].sort((a,b)=>a.y-b.y).forEach(a=>{if(a===P){person(x,P.x,P.y,'#ffe600','#ff5a36',P.t*8|0,P.m);x.font='9px "Press Start 2P",monospace';x.fillStyle='#ffe600';x.fillText('YOU',P.x-13,P.y-34)}
+  else{const c=ROLES[a.r];person(x,a.x,a.y,c[0],c[1],a.t*8|0,a.path.length&&a.wait<=0);if(a===sel){x.strokeStyle='#5fd3c4';x.lineWidth=2;x.strokeRect(a.x-14,a.y-34,28,46);x.font='9px "Press Start 2P",monospace';x.fillStyle='#5fd3c4';x.fillText(a.n,a.x-x.measureText(a.n).width/2,a.y-40)}}});
+ acc+=dt;if(acc>.3){acc=0;panels()}requestAnimationFrame(frame)}
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function panels(){
+ $('hud').innerHTML=[['Raw',S.raw],['Sleeve',S.braid],['Cloth',S.cloth],['Coated',S.coat],['Cured',S.cured],['Tested',S.test],['Passed',S.pass],['Shipped',S.ship],['Mugs',S.mugs]].map(([k,v])=>`<span>${k} <b>${v}</b></span>`).join('')+`<span class="money">Revenue <b>$${S.rev.toLocaleString()}</b></span><span>Margin <b>${margin()}%</b></span><span>Crew <b>${A.length}</b></span>`;
+ if(sel){const nx=zm[sel.at];$('info').innerHTML=`<h3>${esc(sel.n)}</h3><div>Role: <b style="color:var(--teal);font-weight:400">${sel.r}</b></div><div>Reports to: ${esc(sel.b)}</div><div>${sel.wait>0?'Working at':'Heading to'}: ${nx.n}</div><div>Rounds: ${sel.route.map(r=>zm[r].n.toLowerCase()).join(' → ')}</div>`}
+ else if(here){$('info').innerHTML=`<h3>${here.n}</h3><div>${here.i}</div>`}
+ else $('info').innerHTML='<h3>Night shift</h3><div>Walk into any zone or click a worker. Material flows warehouse → braid / loom / wrap → coat → cure → lab → QC → shipping.</div>';
+ $('tasks').innerHTML=TK.slice(0,7).map(k=>`<li class="${k.s==='done'?'done':k.s==='obs'?'obs':''}">#${k.id} ${esc(k.txt)}${k.s==='done'?' ✓ '+esc(k.o):''}</li>`).join('');
+ $('log').innerHTML=LOG.map(l=>`<li>${esc(l)}</li>`).join('')||'<li>Quiet on the floor…</li>'}
+$('pause').onclick=e=>{pause=!pause;e.target.textContent=pause?'Resume':'Pause'};
+$('speed').onclick=e=>{spd=spd===1?3:1;e.target.textContent='Speed ×'+spd};
+$('rush').onclick=()=>{S.bonus+=3;task('ship');say('Rush order: next 3 lots pay 1.5×')};
+const NAMES=['Bolt','Nova','Weft','Sable','Kiln','Tex','Mica','Flux'];let hn=0;
+$('hire').onclick=()=>{const n=NAMES[hn++%8]+(hn>8?hn:'');const r=[['wh','braid'],['wh','loom'],['coat','oven'],['wh','wrap']][hn%4];hire(n,'operator','Ortiz',r);S.cost+=400;say('Hired '+n+' (operator)')};
+say('Plant online. Engineering is writing the first recipes.');panels();requestAnimationFrame(frame);
+// product swatches
+const PR=[['SilicaSleeve','braid','#efe6d2','#cfc4ad','~1,000 °C','Braided silica sleeve over engine-bay wire bundles.'],
+['AramidWeave','twill','#e8c547','#b8952a','~200 °C, chars not melts','Twill meta-aramid jacket for abrasion and flash fire.'],
+['CeramicJacket','ortho','#efe6d2','#5fd3c4','~1,200 °C','3D orthogonal alumino-borosilicate cloth for thermal blankets.'],
+['HeatJacket','plain','#ff5a36','#c43d20','molten splash','Silicone-coated glass fire sleeve for hoses and harnesses.'],
+['PI/PTFE Wire','wrap','#c98a2e','#efe6d2','~200–260 °C rated','Polyimide tape wrap with PTFE topcoat: light flight wire.'],
+['BasaltSatin','satin','#5a5560','#8f8a96','~700 °C','Satin-weave basalt cloth, the budget industrial grade.']];
+$('prods').innerHTML=PR.map((p,i)=>`<div class="prod"><canvas id="sw${i}" width="48" height="48"></canvas><div><h3>${p[0]}</h3><div class="t">${p[4]}</div><p>${p[5]}</p></div></div>`).join('');
+PR.forEach((p,i)=>{const c=$('sw'+i).getContext('2d'),[a,b]=[p[2],p[3]],u=4;c.fillStyle='#17131d';c.fillRect(0,0,48,48);
+ for(let r=0;r<12;r++)for(let k=0;k<12;k++){let up;switch(p[1]){case'plain':up=(r+k)%2;break;case'twill':up=(r+k)%4<2;break;case'satin':up=(k*3+r)%5===0;break;
+  case'braid':up=((r+k)>>1)%2^((r-k+24)>>1)%2;break;case'wrap':up=(r+2*k)%6<3;break;default:up=r%3===2?2:k%2}
+  c.fillStyle=up===2?'#ff5a36':up?a:b;c.fillRect(k*u,r*u,u-(up?0:1),u-(up?1:0))}});
+// org chart
+const tree=n=>{const kids=A.filter(a=>a.b===n);return kids.length?'<ul>'+kids.map(k=>`<li>${esc(k.n)} <i>${k.r}</i>${tree(k.n)}</li>`).join('')+'</ul>':''};
+$('org').innerHTML='<li>Board (you) <i>owner</i>'+tree('Board')+'</li>';
+}
+</script>
+</body></html>
